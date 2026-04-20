@@ -52,6 +52,47 @@ export type PluginInstance = {
 };
 ```
 
+### External Execution Adapters
+
+Plugins do not need to be limited to fully self-contained protocol engines.
+Some integrations may use the Kohaku plugin surface as a wallet-facing contract
+while delegating execution to an external runtime or service layer.
+
+That is still a valid plugin shape as long as the adapter is explicit about what
+it supports and preserves the contract expected by the host wallet.
+
+Examples:
+
+- a plugin that prepares a protocol-native transaction payload entirely locally
+- a plugin that returns a prepared object whose `execute()` method calls an
+  external execution backend
+- a plugin that exposes additional protocol-specific methods through `extras`
+  without expanding the minimal shared plugin surface
+
+The important constraint is behavioral honesty:
+
+- supported methods should do what their signatures imply
+- unsupported behavior should fail explicitly
+- plugins should not silently ignore important inputs such as recipient
+  overrides or asset selections they cannot honor
+
+### Prepared Operations
+
+Different protocols and runtimes may produce different kinds of prepared
+operations.
+
+Some plugins will construct raw transaction payloads immediately. Others may
+return prepared objects that resolve additional state or trigger execution later
+when the host explicitly calls an execution method.
+
+Both patterns are acceptable as long as:
+
+- the host can clearly distinguish public and private operations
+- the plugin documents whether preparation is payload-building or
+  execution-backed
+- execution time side effects are not hidden behind a method that claims to only
+  validate or quote
+
 ### Host interfaces
 
 When initializing a plugin, the host (the consuming app) provides a set of standardized interfaces. Plugins uses these interfaces to interact with the host environment, store data, and perform actions on behalf of the user.
@@ -115,6 +156,16 @@ export class MultiAssetsNotSupportedError extends PluginError {
     }
 }
 ```
+
+Plugins should also prefer explicit failure over silent degradation for
+partially-supported behavior. For example:
+
+- if a plugin only supports unshielding to its own managed account, it should
+  reject arbitrary recipient overrides
+- if a plugin only supports a subset of assets on a given chain, it should
+  throw `UnsupportedAssetError` or `UnsupportedChainError`
+- if multi-asset operations are serialized rather than atomic, that behavior
+  should be documented clearly
 
 ### Key Material
 
