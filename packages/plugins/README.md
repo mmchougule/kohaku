@@ -52,11 +52,12 @@ export type PluginInstance = {
 };
 ```
 
-### External Execution Adapters
+### Execution-backed adapters
 
-Plugins do not need to be limited to fully self-contained protocol engines.
-Some integrations may use the Kohaku plugin surface as a wallet-facing contract
-while delegating execution to an external runtime or service layer.
+Plugins do not need to be limited to fully self-contained protocol engines. Some
+integrations may use the Kohaku plugin surface as a wallet-facing contract while
+delegating execution to a runtime, relayer, service layer, or wallet-managed
+execution path.
 
 That is still a valid plugin shape as long as the adapter is explicit about what
 it supports and preserves the contract expected by the host wallet.
@@ -64,8 +65,8 @@ it supports and preserves the contract expected by the host wallet.
 Examples:
 
 - a plugin that prepares a protocol-native transaction payload entirely locally
-- a plugin that returns a prepared object whose `execute()` method calls an
-  external execution backend
+- a plugin that returns a prepared object with protocol-specific execution
+  metadata or methods
 - a plugin that exposes additional protocol-specific methods through `extras`
   without expanding the minimal shared plugin surface
 
@@ -90,8 +91,8 @@ Both patterns are acceptable as long as:
 - the host can clearly distinguish public and private operations
 - the plugin documents whether preparation is payload-building or
   execution-backed
-- execution time side effects are not hidden behind a method that claims to only
-  validate or quote
+- execution-time side effects are not hidden behind a method that claims to only
+  validate, quote, or inspect state
 
 ### Host interfaces
 
