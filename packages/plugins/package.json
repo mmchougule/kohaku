@@ -26,6 +26,10 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./testing": {
+      "types": "./dist/testing/index.d.ts",
+      "import": "./dist/testing/index.js"
+    },
     "./broadcaster": {
       "types": "./dist/broadcaster/base.d.ts",
       "import": "./dist/broadcaster/base.js"

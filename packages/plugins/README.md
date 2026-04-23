@@ -94,6 +94,43 @@ Both patterns are acceptable as long as:
 - execution-time side effects are not hidden behind a method that claims to only
   validate, quote, or inspect state
 
+### Compatibility checks
+
+Adapter authors can use `assertPluginCompatibility` to verify the behavior that
+host wallets rely on. The helper is intentionally test-runner agnostic so it can
+be used from Vitest, Jest, Node's built-in test runner, or an adapter's own CI.
+
+```ts
+import { assertPluginCompatibility } from '@kohaku-eth/plugins/testing';
+
+await assertPluginCompatibility(plugin, {
+  expectedInstanceId: /^0zk/,
+  balanceAssets: [
+    { __type: 'erc20', contract: '0x0000000000000000000000000000000000000000' },
+  ],
+  unsupportedAssetBehavior: 'throw-or-empty',
+  operationSamples: [
+    {
+      method: 'prepareShield',
+      asset: {
+        asset: { __type: 'erc20', contract: '0x0000000000000000000000000000000000000000' },
+        amount: 1n,
+      },
+      to: '0zk123',
+      expectedKind: 'publicOperation',
+    },
+  ],
+});
+```
+
+The checks cover:
+
+- `instanceId()` returns a non-empty identifier
+- `balance()` returns valid asset amounts and respects requested asset filters
+- unsupported assets either throw or return an empty result, depending on the
+  adapter policy
+- prepared operations return the expected public/private operation kind
+
 ### Host interfaces
 
 When initializing a plugin, the host (the consuming app) provides a set of standardized interfaces. Plugins uses these interfaces to interact with the host environment, store data, and perform actions on behalf of the user.

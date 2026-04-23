@@ -25,6 +25,10 @@ export default defineConfig({
       link: '/practices',
     },
     {
+      text: 'Plugin Integration',
+      link: '/plugins',
+    },
+    {
       text: '@kohaku-eth/railgun',
       items: [
         {

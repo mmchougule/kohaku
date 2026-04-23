@@ -1,0 +1,100 @@
+# Plugin integration
+
+Kohaku plugins give wallets a common interface for privacy protocols. A wallet
+can integrate one plugin surface and let each protocol implementation handle its
+own account format, balance discovery, transaction preparation, and private
+operation broadcasting.
+
+## Wallet flow
+
+A wallet integration usually has four steps:
+
+1. Create the plugin with the wallet host interfaces.
+2. Read shielded balances with `balance()`.
+3. Ask the plugin to prepare a supported operation.
+4. Execute the returned public operation through the wallet, or broadcast the
+   returned private operation through the plugin.
+
+```ts twoslash
+// @noErrors
+import type {
+  Host,
+  PluginInstance,
+  AssetAmount,
+  PrivateOperation,
+  PublicOperation,
+} from '@kohaku-eth/plugins';
+
+declare const host: Host;
+declare const createPlugin: (host: Host) => Promise<PluginInstance>;
+declare const sendPublicOperation: (operation: PublicOperation) => Promise<void>;
+declare const broadcastPrivateOperation: (operation: PrivateOperation) => Promise<void>;
+
+const plugin = await createPlugin(host);
+const balances = await plugin.balance(undefined);
+
+const balanceToUnshield = balances[0] as AssetAmount;
+const recipient = '0x0000000000000000000000000000000000000000';
+
+const operation = await plugin.prepareUnshield(balanceToUnshield, recipient);
+await broadcastPrivateOperation(operation);
+```
+
+## Capability checks
+
+Plugins expose capabilities through their TypeScript shape. Wallets should still
+guard feature availability at runtime before showing actions to users.
+
+```ts twoslash
+// @noErrors
+import type { AssetAmount, PluginInstance } from '@kohaku-eth/plugins';
+
+declare const plugin: PluginInstance;
+declare const asset: AssetAmount;
+declare const recipient: `0x${string}`;
+
+if ('prepareUnshield' in plugin && typeof plugin.prepareUnshield === 'function') {
+  const operation = await plugin.prepareUnshield(asset, recipient);
+  // The wallet can now route the private operation through its selected
+  // broadcaster flow.
+}
+```
+
+## Execution-backed adapters
+
+Some plugins build protocol-native transaction payloads locally. Others delegate
+execution to a runtime, relayer, service layer, or wallet-managed path. Both
+models can fit the plugin interface if the adapter is explicit about its
+behavior.
+
+Wallets should require adapters to document:
+
+- which chains and assets are supported
+- whether preparation is payload-only or execution-backed
+- whether multi-asset operations are atomic or serialized
+- whether recipient overrides are supported
+- which methods can create execution-time side effects
+
+## Compatibility testing
+
+Adapter authors can use `assertPluginCompatibility` in their own CI to verify
+the behavior that wallets depend on.
+
+```ts twoslash
+// @noErrors
+import { assertPluginCompatibility } from '@kohaku-eth/plugins/testing';
+import type { PluginInstance } from '@kohaku-eth/plugins';
+
+declare const plugin: PluginInstance;
+
+await assertPluginCompatibility(plugin, {
+  balanceAssets: [
+    { __type: 'erc20', contract: '0x0000000000000000000000000000000000000000' },
+  ],
+  unsupportedAssetBehavior: 'throw-or-empty',
+});
+```
+
+The compatibility helper is intentionally test-runner agnostic. It can run from
+Vitest, Jest, Node's built-in test runner, or a wallet's own adapter acceptance
+suite.
